@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>КУХНЯ — Фудмол витрина</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0D0D0D',
+            charcoal: '#111111',
+            surface: '#181818',
+            surfaceHover: '#222222',
+            borderHair: '#2A2A2A',
+            accent: '#E5A95C',
+            accentHover: '#F0BC76',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0D0D0D;
+      color: #F5F5F5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Плавные переходы для модалки и карточек */
+    .modal-backdrop {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .card-img-zoom {
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dish-card:hover .card-img-zoom {
+      transform: scale(1.05);
+    }
+
+    /* Тонкий скроллбар для тёмной темы */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0D0D0D;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2A2A;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3F3F3F;
+    }
+
+    /* Анимация появления */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-[#F5F5F5] selection:bg-accent selection:text-black">
+
+  <!-- ==================== ШАПКА САЙТА ==================== -->
+  <header class="sticky top-0 z-40 bg-obsidian/85 backdrop-blur-md border-b border-borderHair">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Логотип (сбрасывает фильтры и возвращает на главную) -->
+      <button id="logo-btn" class="flex items-center gap-2.5 group focus:outline-none shrink-0" aria-label="На главную">
+        <span class="w-2.5 h-2.5 rounded-full bg-accent group-hover:scale-125 transition-transform"></span>
+        <span class="text-lg sm:text-xl font-semibold tracking-[0.22em] text-[#F5F5F5]">КУХНЯ</span>
+      </button>
+
+      <!-- Поисковая строка -->
+      <div class="flex-1 max-w-md relative">
+        <svg class="w-4 h-4 text-[#888888] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Найти блюдо по названию..."
+          class="w-full bg-surface border border-borderHair rounded-full py-2 sm:py-2.5 pl-10 pr-9 text-sm text-[#F5F5F5] placeholder-[#777777] focus:outline-none focus:border-accent/70 focus:bg-[#1C1C1C] transition-colors"
+        />
+        <button id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#777777] hover:text-[#F5F5F5] transition-colors p-1" aria-label="Очистить поиск">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ГЛАВНАЯ ВИТРИНА ==================== -->
+  <main id="main-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 sm:space-y-14">
+
+    <!-- 1. Каталог 9 регионов мира (сетка 3x3) -->
+    <section aria-labelledby="regions-heading">
+      <div class="flex items-end justify-between mb-5">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-[#888888] mb-1">Направления</p>
+          <h2 id="regions-heading" class="text-xl sm:text-2xl font-medium tracking-tight">Кухни мира</h2>
+        </div>
+        <button id="reset-filters-btn" class="hidden text-xs sm:text-sm text-accent hover:text-accentHover transition-colors flex items-center gap-1.5 border border-accent/30 rounded-full px-3.5 py-1.5">
+          <span>Сбросить</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Сетка 3x3 для всех экранов -->
+      <div id="regions-grid" class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <!-- Заполняется из JavaScript -->
+      </div>
+    </section>
+
+    <!-- 2. Три отдельных акцентных блока: Стритфуд, Морская, Острая -->
+    <section aria-label="Категории настроения">
+      <div id="tags-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <!-- Заполняется из JavaScript -->
+      </div>
+    </section>
+
+    <!-- 3. Лента блюд вперемешку -->
+    <section aria-labelledby="dishes-heading">
+      <div class="flex items-baseline justify-between mb-6 border-b border-borderHair pb-4">
+        <div>
+          <h2 id="dishes-heading" class="text-xl sm:text-2xl font-medium tracking-tight">Все блюда</h2>
+          <p id="active-filter-label" class="text-xs sm:text-sm text-[#888888] mt-1">Подборка со всех корнеров фудмола</p>
+        </div>
+        <span id="dishes-count" class="text-xs sm:text-sm text-[#888888] tabular-nums"></span>
+      </div>
+
+      <!-- Сетка карточек блюд -->
+      <div id="dishes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <!-- Заполняется из JavaScript -->
+      </div>
+
+      <!-- Пустое состояние при отсутствии совпадений -->
+      <div id="empty-state" class="hidden py-20 text-center space-y-4">
+        <div class="w-12 h-12 rounded-full bg-surface border border-borderHair mx-auto flex items-center justify-center text-[#777777]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <p class="text-[#CCCCCC] text-base">По вашему запросу ничего не нашлось</p>
+        <p class="text-[#777777] text-sm">Попробуйте изменить название или сбросить фильтры</p>
+        <button id="empty-reset-btn" class="mt-2 inline-flex items-center px-5 py-2.5 rounded-full bg-[#F5F5F5] text-black text-sm font-medium hover:bg-white transition-colors">
+          Показать все блюда
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ПОЛНАЯ СТРАНИЦА БЛЮДА (SPA VIEW) ==================== -->
+  <section id="detail-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fade-in">
+    <!-- Кнопка возврата -->
+    <button id="back-to-main-btn" class="inline-flex items-center gap-2 text-sm text-[#999999] hover:text-[#F5F5F5] transition-colors mb-8 group">
+      <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+      </svg>
+      <span>Назад к витрине</span>
+    </button>
+
+    <div id="detail-content" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <!-- Заполняется из JavaScript -->
+    </div>
+  </section>
+
+  <!-- ==================== ВСПЛЫВАЮЩЕЕ ОКНО ПРЕВЬЮ (МОДАЛКА) ==================== -->
+  <div id="preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <!-- Затемнённый фон -->
+    <div id="preview-backdrop" class="absolute inset-0 bg-black/75 modal-backdrop transition-opacity"></div>
+
+    <!-- Карточка превью -->
+    <div class="relative z-10 w-full max-w-lg bg-surface border border-borderHair rounded-2xl overflow-hidden shadow-2xl animate-fade-in">
+      <!-- Кнопка закрытия -->
+      <button id="close-preview-btn" class="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/60 backdrop-blur-md text-[#F5F5F5] hover:bg-black/90 flex items-center justify-center transition-colors border border-white/10" aria-label="Закрыть превью">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <!-- Контент превью -->
+      <div id="preview-content">
+        <!-- Заполняется из JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ПОДВАЛ ==================== -->
+  <footer class="border-t border-borderHair mt-16 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#777777]">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-accent/80"></span>
+        <span class="tracking-[0.18em] text-[#AAAAAA]">КУХНЯ</span>
+        <span class="mx-1">·</span>
+        <span>Витрина фудмола</span>
+      </div>
+      <p>Для заказа или вопросов нажмите «Написать» в карточке блюда</p>
+    </div>
+  </footer>
+
+  <!-- ==================== СКРИПТ И ДАННЫЕ ==================== -->
+  <script>
+    /**
+     * ============================================================
+     * НАСТРОЙКИ (УДОБНО РЕДАКТИРОВАТЬ НА GITHUB)
+     * ============================================================
+     */
+    const TELEGRAM_USERNAME = 'username'; // <-- Замените на ваш ник в Telegram (без @)
+
+    const REGIONS = [
+      { id: 'Азия', name: 'Азия', subtitle: 'Воки, рамен, специи' },
+      { id: 'Европа', name: 'Европа', subtitle: 'Паста, тапасы, гриль' },
+      { id: 'Америка', name: 'Америка', subtitle: 'Бургеры, BBQ, ребра' },
+      { id: 'Россия', name: 'Россия', subtitle: 'Классика и локал' },
+      { id: 'Кавказ', name: 'Кавказ', subtitle: 'Угли, тесто, зелень' },
+      { id: 'Ближний Восток', name: 'Ближний Восток', subtitle: 'Хумус, фалафель, пряности' },
+      { id: 'Африка', name: 'Африка', subtitle: 'Тажин, кускус, перец' },
+      { id: 'Латинская Америка', name: 'Латинская Америка', subtitle: 'Тако, севиче, лайм' },
+      { id: 'Океания', name: 'Океания', subtitle: 'Поке, свежая рыба' }
+    ];
+
+    const FEATURE_TAGS = [
+      {
+        id: 'Стритфуд',
+        title: 'Стритфуд',
+        desc: 'Быстро, ярко, удобно брать с собой',
+        icon: '⚡'
+      },
+      {
+        id: 'Морская',
+        title: 'Морская',
+        desc: 'Креветки, тунец, лосось и устрицы',
+        icon: '🌊'
+      },
+      {
+        id: 'Острая',
+        title: 'Острая',
+        desc: 'Чили, халапеньо и согревающие соусы',
+        icon: '🔥'
+      }
+    ];
+
+    /**
+     * МАССИВ БЛЮД
+     * Чтобы добавить новое блюдо, просто скопируйте любой объект ниже.
+     */
+    const DISHES = [
+      {
+        id: 1,
+        name: 'Том Ям с тигровыми креветками',
+        price: 690,
+        region: 'Азия',
+        tags: ['Морская', 'Острая'],
+        corner: 'Bangkok Corner',
+        weight: '420 г',
+        prepTime: '12 мин',
+        spicyLevel: '2 / 3',
+        shortDesc: 'Знаменитый тайский кисло-острый суп на кокосовом молоке с лемонграссом и свежими морепродуктами.',
+        fullDesc: 'Насыщенный бульон варим на панцирях креветок с корнем галангала, листьями кафир-лайма и свежим лемонграссом. Подаём с тигровыми креветками, грибами эноки, томатами черри и порцией ароматного риса жасмин.',
+        ingredients: ['Тигровые креветки', 'Кокосовое молоко', 'Паста том ям', 'Лемонграсс', 'Галангал', 'Листья лайма', 'Грибы эноки', 'Томаты черри', 'Рис жасмин', 'Кинза'],
+        image: 'https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 2,
+        name: 'Смэш-бургер с двойным чеддером',
+        price: 590,
+        region: 'Америка',
+        tags: ['Стритфуд'],
+        corner: 'Iron Grill',
+        weight: '340 г',
+        prepTime: '10 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Две хрустящие котлеты из мраморной говядины, расплавленный чеддер и фирменный соус в бриоши.',
+        fullDesc: 'Мраморную говядину блэк ангус тонко прижимаем на раскалённой чугунной плите до появления карамельной корочки. Добавляем двойной чеддер, хрустящие маринованные огурцы, сладкий красный лук и дымный соус на тёплой булочке бриошь.',
+        ingredients: ['Мраморная говядина', 'Булочка бриошь', 'Сыр чеддер', 'Маринованные огурцы', 'Красный лук', 'Фирменный соус', 'Сливочное масло'],
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 3,
+        name: 'Поке с лососем и манго',
+        price: 640,
+        region: 'Океания',
+        tags: ['Морская'],
+        corner: 'Aloha Bowl',
+        weight: '380 г',
+        prepTime: '8 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Свежий охлаждённый лосось, спелый манго, авокадо и эдамаме на подушке из тёплого риса.',
+        fullDesc: 'Сбалансированный боул в гавайском стиле: нежные кубики лосося в лёгкой заправке юдзу-соя, сладкий спелый манго, кремовый авокадо, бобы эдамаме, водоросли чука, хрустящий лук и чёрный кунжут.',
+        ingredients: ['Лосось охлаждённый', 'Рис для суши', 'Манго спелый', 'Авокадо', 'Эдамаме', 'Водоросли чука', 'Соус юдзу-соя', 'Кунжут'],
+        image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 4,
+        name: 'Хинкали с говядиной и кинзой',
+        price: 490,
+        region: 'Кавказ',
+        tags: ['Стритфуд', 'Острая'],
+        corner: 'Дом Теста',
+        weight: '400 г (5 шт)',
+        prepTime: '15 мин',
+        spicyLevel: '1 / 3',
+        shortDesc: 'Сочные грузинские хинкали ручной лепки с пряным бульоном, рубленой говядиной и свежей зеленью.',
+        fullDesc: 'Тонкое, но прочное тесто с 19 складками удерживает горячий ароматный бульон внутри. Начинка из отборной говядины с добавлением зиры, красного перца, чеснока и большого количества свежей кинзы.',
+        ingredients: ['Мука пшеничная', 'Рубленая говядина', 'Бульон', 'Кинза свежая', 'Перец чили', 'Зира', 'Чёрный перец', 'Чеснок'],
+        image: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 5,
+        name: 'Тако аль пастор с халапеньо',
+        price: 520,
+        region: 'Латинская Америка',
+        tags: ['Стритфуд', 'Острая'],
+        corner: 'El Fuego',
+        weight: '310 г (3 шт)',
+        prepTime: '10 мин',
+        spicyLevel: '2 / 3',
+        shortDesc: 'Три кукурузные тортильи с пряной свининой на вертеле, ананасом на гриле и острым халапеньо.',
+        fullDesc: 'Классика мексиканских улиц: маринованная в ачиоте и специях свинина, обжаренная на огне до румяной корочки, подаётся со сладкими кусочками ананаса, маринованным луком, соусом сальса верде и свежим лаймом.',
+        ingredients: ['Кукурузная тортилья', 'Свинина аль пастор', 'Ананас гриль', 'Халапеньо', 'Сальса верде', 'Лайм', 'Кинза', 'Красный лук'],
+        image: 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 6,
+        name: 'Чёрный рамен Тонкоцу',
+        price: 620,
+        region: 'Азия',
+        tags: ['Острая'],
+        corner: 'Noodle Lab',
+        weight: '480 г',
+        prepTime: '12 мин',
+        spicyLevel: '2 / 3',
+        shortDesc: 'Густой наваристый бульон, домашняя лапша, томлёная свинина тясю и чесночное масло маю.',
+        fullDesc: 'Бульон томится более 12 часов для идеальной кремовой текстуры. Добавляем чёрное кунжутно-чесночное масло маю, маринованное яйцо аджитама, свинину тясю, острый перец и зелёный лук.',
+        ingredients: ['Свиной бульон', 'Лапша рамен', 'Свинина тясю', 'Яйцо аджитама', 'Масло маю', 'Нори', 'Ростки сои', 'Зелёный лук', 'Перец чили'],
+        image: 'https://images.unsplash.com/photo-1557872943-16a5ac26437e?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 7,
+        name: 'Пита с фалафелем и хумусом',
+        price: 430,
+        region: 'Ближний Восток',
+        tags: ['Стритфуд'],
+        corner: 'Tel Aviv Street',
+        weight: '330 г',
+        prepTime: '8 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Тёплая воздушная пита с хрустящими шариками фалафеля, шёлковым хумусом и тахини.',
+        fullDesc: 'Фалафель готовим из вымоченного нута с добавлением петрушки, кинзы и тмина. Укладываем в горячую питу вместе с домашним хумусом, маринованной капустой, свежими томатами, огурцами и кунжутным соусом тахини.',
+        ingredients: ['Пита', 'Фалафель из нута', 'Хумус', 'Соус тахини', 'Томаты', 'Огурцы', 'Маринованная капуста', 'Зелень'],
+        image: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 8,
+        name: 'Лингвини с вонголе и вином',
+        price: 780,
+        region: 'Европа',
+        tags: ['Морская'],
+        corner: 'Pasta Bar',
+        weight: '320 г',
+        prepTime: '14 мин',
+        spicyLevel: '1 / 3',
+        shortDesc: 'Итальянская паста аль денте со свежими моллюсками вонголе, чесноком, петрушкой и белым вином.',
+        fullDesc: 'Минималистичная классика побережья Амальфи. Раскрываем моллюски вонголе на оливковом масле первого отжима с чесноком, хлопьями пеперончино и сухим белым вином, затем соединяем с пастой до шелковистого соуса.',
+        ingredients: ['Лингвини', 'Моллюски вонголе', 'Белое сухое вино', 'Чеснок', 'Перец пеперончино', 'Оливковое масло', 'Петрушка'],
+        image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 9,
+        name: 'Пельмени с щукой и икрой',
+        price: 540,
+        region: 'Россия',
+        tags: ['Морская'],
+        corner: 'Северная Кухня',
+        weight: '290 г',
+        prepTime: '12 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Нежные домашние пельмени из тонкого теста со щучьим фаршем, сливочным маслом и красной икрой.',
+        fullDesc: 'Северный акцент в классическом формате: фарш из белой рыбы со сливками и зелёным укропом. Подаём с растопленным сливочным маслом, сметаной и акцентом из красной икры.',
+        ingredients: ['Фарш из щуки', 'Сливки', 'Тонкое тесто', 'Красная икра', 'Сметана', 'Укроп', 'Сливочное масло'],
+        image: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 10,
+        name: 'Марокканский тажин с курицей',
+        price: 610,
+        region: 'Африка',
+        tags: ['Острая'],
+        corner: 'Casablanca',
+        weight: '410 г',
+        prepTime: '15 мин',
+        spicyLevel: '1 / 3',
+        shortDesc: 'Томлёное куриное бедро с солёным лимоном, оливками, пряным кускусом и соусом харисса.',
+        fullDesc: 'Блюдо томится в глиняной посуде до абсолютной мягкости мяса. Пряные ноты куркумы, имбиря и корицы идеально уравновешиваются кислинкой солёного лимона и лёгкой остротой хариссы.',
+        ingredients: ['Куриное бедро', 'Кускус', 'Солёный лимон', 'Зелёные оливки', 'Соус харисса', 'Куркума', 'Имбирь', 'Кинза'],
+        image: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 11,
+        name: 'Севиче из дикого сибаса',
+        price: 680,
+        region: 'Латинская Америка',
+        tags: ['Морская', 'Острая'],
+        corner: 'El Fuego',
+        weight: '220 г',
+        prepTime: '7 мин',
+        spicyLevel: '1 / 3',
+        shortDesc: 'Свежайший сибас, маринованный в соке лайма «тигриное молоко» с красным луком и перцем ахи.',
+        fullDesc: 'Яркая и освежающая закуска: нежное филе сибаса дополняем запечённым бататом, хрустящими зёрнами кукурузы канча, кинзой и тонко нарезанным перцем чили.',
+        ingredients: ['Филе сибаса', 'Сок лайма', 'Перец чили', 'Батат', 'Кукуруза канча', 'Красный лук', 'Кинза'],
+        image: 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a69b?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 12,
+        name: 'Шаверма на углях с цыплёнком',
+        price: 420,
+        region: 'Россия',
+        tags: ['Стритфуд'],
+        corner: 'Уголь & Лаваш',
+        weight: '390 г',
+        prepTime: '8 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Сочное филе бедра с мангала, свежие овощи, фирменный чесночный соус в хрустящем лаваше.',
+        fullDesc: 'Авторское прочтение любимого городского стритфуда: цыплёнок с дымком, хрустящая пекинская капуста, спелые томаты, маринованные огурцы и лёгкий йогуртово-чесночный соус.',
+        ingredients: ['Лаваш тонкий', 'Цыплёнок на углях', 'Томаты', 'Огурцы свежие', 'Пекинская капуста', 'Чесночный соус', 'Укроп'],
+        image: 'https://images.unsplash.com/photo-1561651823-34feb02250e4?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 13,
+        name: 'Креветки пиль-пиль в чесночном масле',
+        price: 720,
+        region: 'Европа',
+        tags: ['Морская', 'Острая'],
+        corner: 'Tapas Room',
+        weight: '260 г',
+        prepTime: '10 мин',
+        spicyLevel: '2 / 3',
+        shortDesc: 'Шкворчащие испанские креветки в ароматном масле с чесноком, перцем чили и хрустящим багетом.',
+        fullDesc: 'Подаётся прямо со сковороды: крупные очищенные креветки готовятся в оливковом масле с большим количеством чеснока, сладкой паприки и сухого перца чили. К блюду обязательно даём поджаренный багет.',
+        ingredients: ['Креветки очищенные', 'Оливковое масло', 'Чеснок', 'Перец чили', 'Паприка', 'Петрушка', 'Багет'],
+        image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 14,
+        name: 'Крылья BBQ с соусом чипотле',
+        price: 490,
+        region: 'Америка',
+        tags: ['Стритфуд', 'Острая'],
+        corner: 'Iron Grill',
+        weight: '360 г',
+        prepTime: '12 мин',
+        spicyLevel: '2 / 3',
+        shortDesc: 'Хрустящие куриные крылья в дымной глазури из копчёного перца чипотле с соусом блю чиз.',
+        fullDesc: 'Обжаренные до золотистой корочки крылья щедро покрываем авторской глазурью на основе бурбона, мёда и острого чипотле. Подаём со свежим сельдереем и прохладным дипом блю чиз.',
+        ingredients: ['Куриные крылья', 'Соус BBQ чипотле', 'Мёд', 'Сельдерей', 'Соус блю чиз', 'Кунжут'],
+        image: 'https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 15,
+        name: 'Шашлык из баранины с гранатом',
+        price: 750,
+        region: 'Кавказ',
+        tags: ['Стритфуд'],
+        corner: 'Мангал №1',
+        weight: '280 г',
+        prepTime: '16 мин',
+        spicyLevel: '0 / 3',
+        shortDesc: 'Нежная мякоть баранины на березовых углях с маринованным красным луком, зеленью и зернами граната.',
+        fullDesc: 'Молодая баранина маринуется в минеральной воде с луком и сухими травами, затем быстро обжаривается на открытом огне. Подаётся на тонком лаваше с томатным соусом сацебели.',
+        ingredients: ['Баранина', 'Лаваш', 'Красный лук', 'Гранат', 'Кинза', 'Соус сацебели', 'Сумах'],
+        image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80'
+      }
+    ];
+
+    /**
+     * ============================================================
+     * СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+     * ============================================================
+     */
+    const state = {
+      searchQuery: '',
+      activeRegion: null,
+      activeTag: null,
+      savedScrollY: 0,
+      shuffledDishes: [...DISHES].sort(() => Math.random() - 0.5)
+    };
+
+    /**
+     * Утилита для генерации ссылки в Telegram
+     */
+    function getTelegramLink(dishName) {
+      const text = encodeURIComponent(`Здравствуйте! Хочу узнать подробнее о блюде «${dishName}»`);
+      return `https://t.me/${TELEGRAM_USERNAME}?text=${text}`;
+    }
+
+    /**
+     * Фолбэк для изображений
+     */
+    function handleImgError(img) {
+      img.onerror = null;
+      img.src = 'https://placehold.co/800x600/181818/666666?text=КУХНЯ';
+    }
+
+    /**
+     * ============================================================
+     * ОТРИСОВКА ЭЛЕМЕНТОВ
+     * ============================================================
+     */
+    function renderRegions() {
+      const grid = document.getElementById('regions-grid');
+      grid.innerHTML = REGIONS.map(region => {
+        const isActive = state.activeRegion === region.id;
+        return `
+          <button
+            data-region="${region.id}"
+            class="group relative text-left p-3.5 sm:p-5 rounded-xl border transition-all duration-200 focus:outline-none ${
+              isActive
+                ? 'bg-[#222222] border-accent text-[#F5F5F5] shadow-[0_0_0_1px_rgba(229,169,92,0.35)]'
+                : 'bg-surface border-borderHair text-[#E0E0E0] hover:bg-surfaceHover hover:border-[#3A3A3A]'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs sm:text-base font-medium leading-tight">${region.name}</span>
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${isActive ? 'bg-accent' : 'bg-[#333333] group-hover:bg-[#555555]'}"></span>
+            </div>
+            <p class="hidden sm:block text-xs text-[#777777] group-hover:text-[#999999] transition-colors line-clamp-1">${region.subtitle}</p>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-region]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const regionId = btn.dataset.region;
+          state.activeRegion = state.activeRegion === regionId ? null : regionId;
+          updateUI();
+        });
+      });
+    }
+
+    function renderTags() {
+      const grid = document.getElementById('tags-grid');
+      grid.innerHTML = FEATURE_TAGS.map(tag => {
+        const isActive = state.activeTag === tag.id;
+        return `
+          <button
+            data-tag="${tag.id}"
+            class="group relative flex items-center justify-between p-4 sm:p-5 rounded-xl border text-left transition-all duration-200 focus:outline-none ${
+              isActive
+                ? 'bg-[#222222] border-accent shadow-[0_0_0_1px_rgba(229,169,92,0.35)]'
+                : 'bg-surface border-borderHair hover:bg-surfaceHover hover:border-[#3A3A3A]'
+            }"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-base sm:text-lg font-medium text-[#F5F5F5]">${tag.title}</span>
+              </div>
+              <p class="text-xs text-[#888888] mt-1">${tag.desc}</p>
+            </div>
+            <div class="w-10 h-10 rounded-full flex items-center justify-center border transition-colors shrink-0 ml-3 ${
+              isActive
+                ? 'bg-accent/15 border-accent/40 text-accent'
+                : 'bg-obsidian border-borderHair text-[#AAAAAA] group-hover:border-[#444444]'
+            }">
+              <span class="text-lg leading-none">${tag.icon}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-tag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tagId = btn.dataset.tag;
+          state.activeTag = state.activeTag === tagId ? null : tagId;
+          updateUI();
+        });
+      });
+    }
+
+    function getFilteredDishes() {
+      const query = state.searchQuery.trim().toLowerCase();
+      return state.shuffledDishes.filter(dish => {
+        const matchesQuery = !query || dish.name.toLowerCase().includes(query);
+        const matchesRegion = !state.activeRegion || dish.region === state.activeRegion;
+        const matchesTag = !state.activeTag || dish.tags.includes(state.activeTag);
+        return matchesQuery && matchesRegion && matchesTag;
+      });
+    }
+
+    function renderDishes() {
+      const filtered = getFilteredDishes();
+      const grid = document.getElementById('dishes-grid');
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('dishes-count');
+      const filterLabel = document.getElementById('active-filter-label');
+      const resetBtn = document.getElementById('reset-filters-btn');
+
+      // Счётчик
+      const dishWord = filtered.length === 1 ? 'блюдо' : (filtered.length >= 2 && filtered.length <= 4 ? 'блюда' : 'блюд');
+      countEl.textContent = `${filtered.length} ${dishWord}`;
+
+      // Подпись активных фильтров
+      const parts = [];
+      if (state.activeRegion) parts.push(state.activeRegion);
+      if (state.activeTag) parts.push(state.activeTag);
+      if (state.searchQuery.trim()) parts.push(`«${state.searchQuery.trim()}»`);
+
+      if (parts.length > 0) {
+        filterLabel.textContent = `Фильтр: ${parts.join(' · ')}`;
+        resetBtn.classList.remove('hidden');
+      } else {
+        filterLabel.textContent = 'Подборка со всех корнеров фудмола';
+        resetBtn.classList.add('hidden');
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(dish => `
+        <article
+          data-dish-id="${dish.id}"
+          class="dish-card group cursor-pointer bg-surface border border-borderHair rounded-2xl overflow-hidden hover:border-[#3E3E3E] transition-all duration-300 flex flex-col"
+        >
+          <!-- Фото блюда -->
+          <div class="relative aspect-[4/3] overflow-hidden bg-[#141414]">
+            <img
+              src="${dish.image}"
+              alt="${dish.name}"
+              loading="lazy"
+              onerror="handleImgError(this)"
+              class="card-img-zoom w-full h-full object-cover"
+            />
+            <!-- Регион в углу фото -->
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-[11px] font-medium text-[#F5F5F5] border border-white/10">
+              ${dish.region}
+            </span>
+          </div>
+
+          <!-- Информация -->
+          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <h3 class="text-base sm:text-lg font-medium text-[#F5F5F5] leading-snug group-hover:text-accent transition-colors">
+                  ${dish.name}
+                </h3>
+                <span class="text-base sm:text-lg font-semibold text-[#F5F5F5] whitespace-nowrap tabular-nums">
+                  ${dish.price} ₽
+                </span>
+              </div>
+              <p class="text-xs text-[#888888] mt-1.5 line-clamp-2 leading-relaxed">
+                ${dish.shortDesc}
+              </p>
+            </div>
+
+            <!-- Теги -->
+            <div class="flex items-center gap-2 pt-2 border-t border-borderHair/70">
+              ${dish.tags.map(tag => `
+                <span class="text-[11px] text-[#AAAAAA] bg-[#1F1F1F] border border-[#2D2D2D] rounded-full px-2.5 py-0.5">
+                  ${tag}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('.dish-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const dishId = Number(card.dataset.dishId);
+          openPreviewModal(dishId);
+        });
+      });
+    }
+
+    function updateUI() {
+      renderRegions();
+      renderTags();
+      renderDishes();
+    }
+
+    /**
+     * ============================================================
+     * ВСПЛЫВАЮЩЕЕ ОКНО ПРЕВЬЮ (МОДАЛКА)
+     * ============================================================
+     */
+    function openPreviewModal(dishId) {
+      const dish = DISHES.find(d => d.id === dishId);
+      if (!dish) return;
+
+      const modal = document.getElementById('preview-modal');
+      const content = document.getElementById('preview-content');
+
+      content.innerHTML = `
+        <div class="relative aspect-[16/10] bg-[#141414] overflow-hidden">
+          <img
+            src="${dish.image}"
+            alt="${dish.name}"
+            onerror="handleImgError(this)"
+            class="w-full h-full object-cover"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent"></div>
+        </div>
+
+        <div class="p-5 sm:p-7 -mt-6 relative z-10 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-accent font-medium">${dish.region}</span>
+            ${dish.tags.map(tag => `
+              <span class="text-[11px] text-[#AAAAAA] bg-[#222222] border border-[#333333] rounded-full px-2.5 py-0.5">${tag}</span>
+            `).join('')}
+          </div>
+
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-xl sm:text-2xl font-semibold text-[#F5F5F5] leading-tight">${dish.name}</h3>
+            <span class="text-xl sm:text-2xl font-semibold text-[#F5F5F5] whitespace-nowrap tabular-nums">${dish.price} ₽</span>
+          </div>
+
+          <p class="text-sm text-[#B0B0B0] leading-relaxed">
+            ${dish.shortDesc}
+          </p>
+
+          <!-- Кнопки: Написать (контурная) и Подробнее (основная) -->
+          <div class="grid grid-cols-2 gap-3 pt-3">
+            <a
+              href="${getTelegramLink(dish.name)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-[#3A3A3A] text-[#F5F5F5] text-sm font-medium hover:bg-[#242424] hover:border-[#555555] transition-colors"
+            >
+              <svg class="w-4 h-4 text-accent" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+              </svg>
+              <span>Написать</span>
+            </a>
+
+            <button
+              id="open-detail-from-preview-btn"
+              class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#F5F5F5] text-black text-sm font-semibold hover:bg-accent transition-colors"
+            >
+              <span>Подробнее</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      document.getElementById('open-detail-from-preview-btn').addEventListener('click', () => {
+        closePreviewModal();
+        openDetailView(dishId);
+      });
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    /**
+     * ============================================================
+     * ПОЛНАЯ СТРАНИЦА БЛЮДА (SPA VIEW)
+     * ============================================================
+     */
+    function openDetailView(dishId) {
+      const dish = DISHES.find(d => d.id === dishId);
+      if (!dish) return;
+
+      // Сохраняем позицию скролла главной витрины
+      state.savedScrollY = window.scrollY;
+
+      const mainView = document.getElementById('main-view');
+      const detailView = document.getElementById('detail-view');
+      const detailContent = document.getElementById('detail-content');
+
+      detailContent.innerHTML = `
+        <!-- Левая колонка: большое фото -->
+        <div class="lg:col-span-6">
+          <div class="rounded-2xl overflow-hidden border border-borderHair bg-surface aspect-[4/3] sm:aspect-square lg:aspect-[4/4]">
+            <img
+              src="${dish.image}"
+              alt="${dish.name}"
+              onerror="handleImgError(this)"
+              class="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+
+        <!-- Правая колонка: полная информация -->
+        <div class="lg:col-span-6 space-y-7">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-medium">
+                ${dish.region}
+              </span>
+              ${dish.tags.map(tag => `
+                <span class="px-3 py-1 rounded-full bg-surface border border-borderHair text-[#CCCCCC] text-xs">
+                  ${tag}
+                </span>
+              `).join('')}
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F5F5F5] leading-tight">
+              ${dish.name}
+            </h1>
+
+            <div class="flex items-baseline gap-4 pt-1">
+              <span class="text-3xl font-semibold text-[#F5F5F5] tabular-nums">${dish.price} ₽</span>
+              <span class="text-sm text-[#888888]">Корнер: <span class="text-[#CCCCCC]">${dish.corner}</span></span>
+            </div>
+          </div>
+
+          <!-- Характеристики -->
+          <div class="grid grid-cols-3 gap-3 py-4 border-y border-borderHair">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[#777777] mb-1">Вес порции</p>
+              <p class="text-sm sm:text-base font-medium text-[#F5F5F5]">${dish.weight}</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[#777777] mb-1">Время подачи</p>
+              <p class="text-sm sm:text-base font-medium text-[#F5F5F5]">${dish.prepTime}</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-[#777777] mb-1">Острота</p>
+              <p class="text-sm sm:text-base font-medium text-[#F5F5F5]">${dish.spicyLevel}</p>
+            </div>
+          </div>
+
+          <!-- Описание -->
+          <div class="space-y-2">
+            <h2 class="text-sm uppercase tracking-[0.15em] text-[#888888]">О блюде</h2>
+            <p class="text-base text-[#CCCCCC] leading-relaxed">
+              ${dish.fullDesc}
+            </p>
+          </div>
+
+          <!-- Состав -->
+          <div class="space-y-3">
+            <h2 class="text-sm uppercase tracking-[0.15em] text-[#888888]">Состав</h2>
+            <div class="flex flex-wrap gap-2">
+              ${dish.ingredients.map(item => `
+                <span class="text-xs sm:text-sm text-[#D5D5D5] bg-surface border border-borderHair rounded-lg px-3 py-1.5">
+                  ${item}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Главная кнопка «Написать» в Telegram -->
+          <div class="pt-4">
+            <a
+              href="${getTelegramLink(dish.name)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-[#F5F5F5] text-black text-base font-semibold hover:bg-accent transition-colors"
+            >
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+              </svg>
+              <span>Написать в Telegram</span>
+            </a>
+            <p class="text-xs text-[#777777] mt-3">
+              В сообщении автоматически подставится название блюда «${dish.name}»
+            </p>
+          </div>
+        </div>
+      `;
+
+      mainView.classList.add('hidden');
+      detailView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToMainView() {
+      const mainView = document.getElementById('main-view');
+      const detailView = document.getElementById('detail-view');
+
+      detailView.classList.add('hidden');
+      mainView.classList.remove('hidden');
+
+      // Возвращаем пользователя на ту же позицию прокрутки
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: state.savedScrollY, behavior: 'instant' });
+      });
+    }
+
+    /**
+     * ============================================================
+     * СБРОС ФИЛЬТРОВ И СОБЫТИЯ
+     * ============================================================
+     */
+    function resetAllFilters() {
+      state.searchQuery = '';
+      state.activeRegion = null;
+      state.activeTag = null;
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      updateUI();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Инициализация
+      updateUI();
+
+      // Поиск
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+
+        // Если пользователь ищет со страницы блюда — возвращаем на главную
+        if (!document.getElementById('detail-view').classList.contains('hidden')) {
+          document.getElementById('detail-view').classList.add('hidden');
+          document.getElementById('main-view').classList.remove('hidden');
+        }
+        renderDishes();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchInput.focus();
+        renderDishes();
+      });
+
+      // Логотип — на главную со сбросом
+      document.getElementById('logo-btn').addEventListener('click', () => {
+        resetAllFilters();
+        if (!document.getElementById('detail-view').classList.contains('hidden')) {
+          document.getElementById('detail-view').classList.add('hidden');
+          document.getElementById('main-view').classList.remove('hidden');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Кнопки сброса фильтров
+      document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+      document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
+
+      // Закрытие модалки превью
+      document.getElementById('close-preview-btn').addEventListener('click', closePreviewModal);
+      document.getElementById('preview-backdrop').addEventListener('click', closePreviewModal);
+
+      // Закрытие модалки по Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !document.getElementById('preview-modal').classList.contains('hidden')) {
+          closePreviewModal();
+        }
+      });
+
+      // Возврат из полной страницы блюда
+      document.getElementById('back-to-main-btn').addEventListener('click', backToMainView);
+    });
+  </script>
+</body>
+</html>
